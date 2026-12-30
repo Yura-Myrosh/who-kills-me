@@ -10,9 +10,9 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 
 *Real match, Ukrainian client; the text on the screenshots was translated into English afterwards. / Справжній матч в українському клієнті; текст на знімках потім перекладено англійською.*
 
-**Status: beta.** Checked in one match: over four deaths the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
+**Status:** checked in real matches. In one of them, over four deaths, the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
 
-**Стан: пробна версія.** Перевірено в одному матчі: за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
+**Стан:** перевірено в справжніх матчах. В одному з них за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
 
 ## English
 
