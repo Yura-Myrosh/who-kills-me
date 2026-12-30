@@ -1,4 +1,4 @@
-// Who Kills Me 0.5 - adds up the native Damage Report over the whole match.
+// Who Kills Me 0.6 - adds up the native Damage Report over the whole match.
 // Runs in the context of hud_damage_report.xml. It only reads what the report already shows you.
 (() => {
     "use strict";
@@ -7,10 +7,10 @@
     const TEXT = {
         uk: { title: "За весь матч", deaths: "Смертей", part: "у ваших смертях", kills: "добив", split: "Від героїв: зброя {0}% / здібності {1}%", gun: "зброя", other: "Не герої та інше", none: "Ще жодної смерті",
             moreWeapon: "Герої б'ють вас переважно зброєю", moreSpirit: "Герої б'ють вас переважно здібностями", even: "Зброя та здібності майже порівну",
-            unread: "Не вдалося прочитати смертей", skipped: "Пропущено смертей (потрібні «Вхідна шкода» й «Поточне життя»)", unknown: "Не розпізнано", items: "Предмети, невідомо чиї" },
+            unread: "Смертей без звіту (їхню шкоду не враховано)", skipped: "Пропущено смертей (потрібні «Вхідна шкода» й «Поточне життя»)", unknown: "Не розпізнано", items: "Предмети, невідомо чиї", self: "Ви самі собі" },
         en: { title: "Whole match", deaths: "Deaths", part: "of your deaths", kills: "last hits", split: "From heroes: weapon {0}% / spirit {1}%", gun: "weapon", other: "Not heroes and other", none: "No deaths yet",
             moreWeapon: "Heroes hurt you mostly with weapons", moreSpirit: "Heroes hurt you mostly with abilities", even: "Weapon and spirit are about even",
-            unread: "Deaths that could not be read", skipped: "Deaths skipped (needs Incoming Damage and Current Life)", unknown: "Not recognised", items: "Items, owner unknown" }
+            unread: "Deaths without a report (their damage is not counted)", skipped: "Deaths skipped (needs Incoming Damage and Current Life)", unknown: "Not recognised", items: "Items, owner unknown", self: "You to yourself" }
     };
     // Generated from the game's heroes.vdata: English name, Ukrainian name, portrait, abilities only this hero has.
     // "w:" stands for citadel_weapon_ and "a:" for citadel_ability_.
@@ -65,7 +65,20 @@
     const OWNER = Object.create(null);
     for (const hero in HEROES) for (const a of HEROES[hero][3].split(" ")) OWNER[a.replace(/^w:/, "citadel_weapon_").replace(/^a:/, "citadel_ability_")] = hero;
 
-    const fresh = () => ({ list: [], unread: 0, skipped: 0 });       // list: one reading per death
+    // Hero ids, to recognise the local player: damage from your own abilities is not an enemy.
+    const HERO_BY_ID = {}; for (const pair of "artist:86 astro:14 atlas:6 baba:88 bebop:15 bookworm:67 chessmaster:85 chrono:10 deadpack:78 doorman:69 drifter:64 dynamo:11 familiar:79 fencer:77 forge:8 frank:66 genericperson:46 ghost:4 gigawatt:2 haze:13 hornet:3 inferno:1 kelvin:12 krill:18 lash:31 magician:60 mirage:52 nano:16 necro:76 nurse:87 orion:17 priest:65 punkgoat:72 ratking:84 shiv:19 synth:50 targetdummy:55 tengu:20 unicorn:81 vampirebat:63 viper:58 viscous:35 warden:25 werewolf:80 wraith:7 yamato:27".split(" ")) { const [h, id] = pair.split(":"); HERO_BY_ID[id] = h; }
+    // Some effects reach the report as a translated name instead of an ability id.
+    const NAMED = { citadel_ability_shiv_dagger_dot: "shiv", ability_vampirebat_lovebites_flatdamage: "vampirebat", ability_priest_flashbang_pure: "priest", ability_chessmaster_throwbishop_dot: "chessmaster", ability_blood_bomb_bloodspill: "ghost", citadel_ability_storm_cloud_lightning_strike: "gigawatt", ability_familiar_primary_weapon_bubblegun_crit: "familiar" };
+    let names = null;
+    function heroByName(name) {
+        if (!names) {
+            names = new Map(); const add = (token, hero) => { const s = String($.Localize("#" + token) || "").replace(/<[^>]*>/g, "").trim().toLowerCase(); if (s && s[0] !== "#" && s !== token) names.set(s, names.has(s) && names.get(s) !== hero ? "" : hero); };
+            for (const a in OWNER) add(a, OWNER[a]); for (const a in NAMED) add(a, NAMED[a]);
+        }
+        return names.get(name.toLowerCase()) || "";
+    }
+
+    const fresh = () => ({ list: [], unread: 0, skipped: 0, me: "", real: null });       // list: one reading per death
     let match = fresh(), wasDead = false, playing = false, dying = false, inHideout = false, deadAt = 0, now = null, blocked = false, ui = null, shown = "", failures = 0;
 
     const msg = s => { try { $.Msg(TAG + s + "\n"); } catch (_) {} };
@@ -92,39 +105,70 @@
         return "";
     }
 
+    // Your own entry in the top bar: it knows your hero and how often you really died.
+    let myEntry = null;
+    function me(report) {
+        if (alive(myEntry) && has(myEntry, "LocalPlayer")) return myEntry;
+        let hud = null; myEntry = null; above(report, p => { if (p.id === "Hud" || p.paneltype === "CitadelHud") hud = p; return !!hud; });
+        try { const team = hud && hud.FindChildTraverse("TeamFriendly"); myEntry = alive(team) ? find(team, p => p.paneltype === "CitadelHudTopBarPlayer" && has(p, "LocalPlayer")) : null; } catch (_) {}
+        return myEntry;
+    }
+    const realDeaths = report => { const p = me(report); return p ? number(text(find(p, q => q.paneltype === "Label" && has(q, "deaths")))) : null; };
+    function myHero(report) {
+        const ids = [];
+        try { const p = me(report), badge = p && p.FindChildTraverse("HeroBadge"); if (alive(badge)) ids.push(badge.heroid); } catch (_) {}
+        try { const head = report.FindChildTraverse("ViewingHeroImage"); if (alive(head)) ids.push(head.heroid); } catch (_) {}
+        for (const id of ids) if (HERO_BY_ID[Number(id)]) return HERO_BY_ID[Number(id)];
+        return "";
+    }
+
     function read(report) {
-        const list = report.FindChildTraverse("DamageByAbility"), data = list && list.FindChildTraverse("Data"), rows = [], cols = {};
+        const list = report.FindChildTraverse("DamageByAbility"), data = list && list.FindChildTraverse("Data"), rows = [], cols = {}, listed = new Set();
         if (alive(data)) for (const row of kids(data)) {
             if (!has(row, "AbilityDamageContainer") || row.visible === false) continue;
             const damage = number(text(byClass(row, "DamageValue"))); if (damage === null) continue;
-            const id = after(row, "AbilityDamage_"), b = bar(row);
+            const id = after(row, "AbilityDamage_"), b = bar(row), coded = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(id);
             // Heroes' rows carry an ability or item id; troopers and objectives carry their displayed name.
-            rows.push({ id, name: text(byClass(row, "AbilityName")), hero: heroOf(id), coded: /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/.test(id), damage, raw: b.raw, gun: b.gun, last: has(row, "isKillingBlow") });
+            rows.push({ id, name: text(byClass(row, "AbilityName")), hero: heroOf(id) || (coded ? "" : heroByName(id)), coded, damage, raw: b.raw, gun: b.gun, last: has(row, "isKillingBlow") });
         }
         const by = report.FindChildTraverse("DamageByHero");
-        if (alive(by)) for (const c of kids(by)) { const key = after(c, "DamageBy_"), b = bar(c); if (key && b.raw > 0) cols[key.replace(/^hero_/, "")] = b; }
+        if (alive(by)) for (const c of kids(by)) { const key = after(c, "DamageBy_").replace(/^hero_/, ""), b = bar(c); if (key) listed.add(key); if (key && b.raw > 0) cols[key] = b; }
         const footer = byClass(report, "DamageTotal"), sum = rows.reduce((a, r) => a + r.damage, 0), total = Math.max(number(text(byClass(footer, "DamageValue"))) || 0, sum);
         const d = { rows, cols, sum, total, weapon: number(text(byClass(report, "weaponDmg"))), spirit: number(text(byClass(report, "spiritDmg"))) };
+        // Every enemy has a column, even an empty one: a hero without any is you.
+        if (!match.me) match.me = myHero(report);
+        const strangers = [...new Set(rows.map(r => r.hero).filter(h => h && !listed.has(h)))];
+        d.me = match.me || (strangers.length === 1 && [...listed].filter(h => HEROES[h]).length >= 3 ? strangers[0] : "");
+        for (const r of rows) if (d.me && r.hero === d.me) r.self = true;
         assign(d); return d;
     }
     // Item damage has no owner in its id, and only the biggest rows are listed. The per-enemy columns settle both, when the game fills them.
     function assign(d) {
         d.extra = []; const left = {}; let usable = false;
-        for (const h in d.cols) { left[h] = d.cols[h].raw; if (HEROES[h]) usable = true; }
-        for (const r of d.rows) if (r.hero) left[r.hero] = (left[r.hero] || 0) - r.raw;
+        for (const h in d.cols) if (h !== d.me) { left[h] = d.cols[h].raw; if (HEROES[h]) usable = true; }
+        for (const r of d.rows) if (r.hero && !r.self) left[r.hero] = (left[r.hero] || 0) - r.raw;
         if (!usable || Object.keys(left).some(h => HEROES[h] && left[h] < -2)) return;                       // columns are empty or mean something else
-        for (const r of d.rows) if (!r.hero && r.coded) { const fit = Object.keys(left).filter(h => HEROES[h] && left[h] >= r.raw - 1.5); if (fit.length === 1) { r.hero = fit[0]; left[fit[0]] -= r.raw; } }
-        const hidden = d.total - d.sum; if (hidden <= 0 || d.rows.some(r => r.coded && !r.hero)) return;
+        // An item goes to the only enemy it fits, or to the only one whose rest it matches exactly. Each match can settle another one.
+        for (let again = true; again;) {
+            again = false;
+            for (const r of d.rows) if (!r.hero && r.coded && r.raw > 0) {
+                const fit = Object.keys(left).filter(h => HEROES[h] && left[h] >= r.raw - 1.5), exact = fit.filter(h => left[h] <= r.raw + 1.5), owner = fit.length === 1 ? fit[0] : exact.length === 1 ? exact[0] : "";
+                if (owner) { r.hero = owner; left[owner] -= r.raw; again = true; }
+            }
+        }
+        const hidden = d.total - d.sum; if (hidden <= 0) return;
         // Columns are before resistances, damage is after: scale what is left by the resistance seen in the listed rows.
         const ratio = rows => { const raw = rows.reduce((a, r) => a + r.raw, 0); return raw > 0 ? rows.reduce((a, r) => a + r.damage, 0) / raw : 0; };
-        const usual = ratio(d.rows.filter(r => r.hero)) || 1, npcRows = d.rows.filter(r => !r.coded && r.raw > 0), npcRatio = npcRows.length ? Math.min(...npcRows.map(r => r.damage / r.raw)) : 1;
+        const usual = ratio(d.rows.filter(r => r.hero && !r.self)) || 1, npcRows = d.rows.filter(r => !r.coded && r.raw > 0), npcRatio = npcRows.length ? Math.min(...npcRows.map(r => r.damage / r.raw)) : 1;
         const npc = d.rows.filter(r => !r.coded).reduce((a, r) => a + r.raw, 0), others = Object.keys(left).filter(h => !HEROES[h]).reduce((a, h) => a + left[h], 0);
         const heroes = Object.keys(left).filter(h => HEROES[h] && left[h] > 1), part = {};
         for (const h of heroes) part[h] = left[h] * (ratio(d.rows.filter(r => r.hero === h)) || usual);
         const all = heroes.reduce((a, h) => a + part[h], 0) + Math.max(0, others - npc) * npcRatio;
-        if (all > 0) for (const h of heroes) {
+        // Hidden damage well above what the columns explain belongs to nobody listed there (your own, for one).
+        const scale = all > 0 ? (hidden / all > 1.25 ? 1 : hidden / all) : 0;
+        if (scale) for (const h of heroes) {
             const gun = d.cols[h].gun - d.rows.filter(r => r.hero === h).reduce((a, r) => a + r.gun, 0);
-            d.extra.push({ hero: h, damage: hidden * part[h] / all, gun: Math.max(0, Math.min(1, gun / left[h])) });
+            d.extra.push({ hero: h, damage: part[h] * scale, gun: Math.max(0, Math.min(1, gun / left[h])) });
         }
     }
     // The report can be switched to outgoing damage or to a fixed time span; neither is "this life".
@@ -148,6 +192,13 @@
         const d = read(report); if (d.total !== was.total || d.sum <= was.sum || !was.rows.every(r => d.rows.some(x => x.id === r.id && x.damage === r.damage))) return;
         keepKill(d, was); match.list[i] = d;
     }
+    // A report that stayed closed while you were dead may be opened a little later and still show that death.
+    function late(report) {
+        const missing = match.real === null ? match.unread : match.real - match.list.length;
+        if (missing <= 0 || !above(report, p => has(p, "ShowingLastLife")) || above(report, p => has(p, "Outgoing"))) return;
+        const d = read(report); if (!d.sum || stale(d, match.list[match.list.length - 1])) return;
+        match.list.push(d); if (match.unread) match.unread--;
+    }
     function observe(report) {
         if (wrongView(report)) { blocked = true; return; }
         const d = read(report);
@@ -157,15 +208,20 @@
     }
     function finish() {
         const lasted = seconds() - deadAt;
-        if (now) match.list.push(now); else if (blocked) match.skipped++; else if (lasted >= REAL_DEATH) match.unread++;
+        if (now) match.list.push(now); else if (blocked) match.skipped++;
+        else if (lasted >= REAL_DEATH) match.unread++;      // only used when the game's own death count is not readable
         msg("death " + match.list.length + " " + Math.round(lasted) + "s " + JSON.stringify(now) + (blocked ? " wrong view" : "")); now = null; blocked = false; dying = false;
     }
     function sumUp() {
-        const s = { deaths: match.unread + match.skipped, total: 0, heroDamage: 0, gun: 0, sources: new Map(), npcs: new Map(), items: new Map(), unknown: new Set() };
+        // "read" deaths have a report; the game's own count tells how many there were in all.
+        const read = match.list.length + (now ? 1 : 0), waiting = dying && !now ? 1 : 0, guess = read + match.unread + match.skipped;
+        const deaths = match.real === null ? guess : Math.max(read, match.real - waiting), skipped = Math.min(match.skipped, deaths - read);
+        const s = { deaths, read: 0, skipped, unread: deaths - read - skipped, total: 0, self: 0, heroDamage: 0, gun: 0, sources: new Map(), npcs: new Map(), items: new Map(), unknown: new Set() };
         for (const d of now ? match.list.concat(now) : match.list) {
-            s.deaths++; s.total += d.total; const seen = new Set();
+            s.read++; s.total += d.total; const seen = new Set();
             const entry = hero => { let e = s.sources.get(hero); if (!e) s.sources.set(hero, e = { hero, damage: 0, gun: 0, known: 0, deaths: 0, last: 0 }); if (!seen.has(hero)) { seen.add(hero); e.deaths++; } return e; };
             for (const r of d.rows) {
+                if (r.self || (match.me && r.hero === match.me)) { s.self += r.damage; continue; }
                 if (!r.hero) { if (/^upgrade_/.test(r.id)) s.items.set(r.name || r.id, (s.items.get(r.name || r.id) || 0) + r.damage); else if (r.coded) s.unknown.add(r.id); else { const name = r.id.replace(/\s*\(.*\)$/, ""); if (name) s.npcs.set(name, (s.npcs.get(name) || 0) + r.damage); } continue; }
                 const e = entry(r.hero); e.damage += r.damage; if (r.last) e.last++;
                 if (r.raw > 0) { const g = r.damage * r.gun / r.raw; e.known += r.damage; e.gun += g; s.heroDamage += r.damage; s.gun += g; }
@@ -210,7 +266,7 @@
         if (!ui || !alive(ui.root) || ui.contents !== contents) ui = build(contents);
         const visible = !has(report, "Tab") && !has(report, "Outgoing"); if (ui.root.visible !== visible) ui.root.visible = visible;
         const uk = above(report, p => has(p, "Language_ukrainian")) || $.Localize("#Citadel_HUD_DamageReport_CurrentLife") === "Поточне життя", L = uk ? TEXT.uk : TEXT.en;
-        const s = sumUp(), top = [...s.sources.values()].sort((a, b) => b.damage - a.damage), key = JSON.stringify([uk, s.deaths, s.total, match.unread, match.skipped, top]);
+        const s = sumUp(), top = [...s.sources.values()].sort((a, b) => b.damage - a.damage), key = JSON.stringify([uk, s.deaths, s.total, s.self, s.unread, s.skipped, top]);
         if (key === shown) return; shown = key;
         ui.title.text = L.title + (s.deaths ? "  ·  " + L.deaths + ": " + s.deaths : "");
         ui.rows.forEach((r, i) => {
@@ -218,15 +274,15 @@
             if (r.hero !== e.hero) { r.icon.SetImage("s2r://panorama/images/" + HEROES[e.hero][2] + ".vtex"); r.hero = e.hero; }
             r.line.text = nameOf(e.hero, uk) + "  " + nice(e.damage) + " (" + (s.total && e.damage / s.total < 0.005 ? "<1" : Math.round(s.total ? 100 * e.damage / s.total : 0)) + "%)";
             r.fill.style.width = Math.max(1, Math.min(100, 100 * e.damage / top[0].damage)).toFixed(1) + "%";
-            r.note.text = e.deaths + "/" + s.deaths + " " + L.part + (e.last ? ", " + L.kills + ": " + e.last : "") + (e.known ? ", " + L.gun + " " + Math.round(100 * e.gun / e.known) + "%" : "");
+            r.note.text = e.deaths + "/" + s.read + " " + L.part + (e.last ? ", " + L.kills + ": " + e.last : "") + (e.known ? ", " + L.gun + " " + Math.round(100 * e.gun / e.known) + "%" : "");
         });
-        const rest = s.total - top.slice(0, MAX_ROWS).reduce((a, e) => a + e.damage, 0), npcs = [...s.npcs].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + " " + nice(v)).join(", "),
+        const percent = x => Math.round(100 * x / s.total), rest = s.total - s.self - top.slice(0, MAX_ROWS).reduce((a, e) => a + e.damage, 0), npcs = [...s.npcs].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + " " + nice(v)).join(", "),
             items = [...s.items].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => k + " " + nice(v)).join(", ");
-        set(ui.other, s.total && rest / s.total > 0.01 ? L.other + ": " + nice(rest) + " (" + Math.round(100 * rest / s.total) + "%)" + (npcs ? "\n" + npcs : "") + (items ? "\n" + L.items + ": " + items : "") : "");
+        set(ui.other, [s.self && L.self + ": " + nice(s.self) + " (" + percent(s.self) + "%)", s.total && rest / s.total > 0.01 && L.other + ": " + nice(rest) + " (" + percent(rest) + "%)" + (npcs ? "\n" + npcs : "") + (items ? "\n" + L.items + ": " + items : "")].filter(Boolean).join("\n"));
         const w = s.heroDamage ? Math.round(100 * s.gun / s.heroDamage) : null;
         set(ui.split, w === null ? (s.deaths ? "" : L.none) : L.split.replace("{0}", w).replace("{1}", 100 - w));
         set(ui.hint, w === null ? "" : w >= 60 ? L.moreWeapon : w <= 40 ? L.moreSpirit : L.even);
-        set(ui.warn, [match.unread && L.unread + ": " + match.unread, match.skipped && L.skipped + ": " + match.skipped, s.unknown.size && L.unknown + ": " + [...s.unknown].slice(0, 4).join(", ")].filter(Boolean).join(". "));
+        set(ui.warn, [s.unread && L.unread + ": " + s.unread, s.skipped && L.skipped + ": " + s.skipped, s.unknown.size && L.unknown + ": " + [...s.unknown].slice(0, 4).join(", ")].filter(Boolean).join(". "));
     }
 
     function tick() {
@@ -237,7 +293,8 @@
         const dead = !hideout && above(report, p => has(p, "dead"));
         if (!dead) { if (dying) finish(); playing = !hideout && !above(report, p => has(p, "spec_mode")); }         // watching others is not playing
         else if (!wasDead && playing) { dying = true; deadAt = seconds(); now = null; blocked = false; }
-        if (dying) observe(report); else if (!hideout) refine(report);
+        if (!hideout) { const count = realDeaths(report); if (count !== null) match.real = count; }
+        if (dying) observe(report); else if (!hideout) { late(report); refine(report); }
         wasDead = dead;
         draw(report);
     }
@@ -245,5 +302,5 @@
         try { tick(); failures = 0; } catch (e) { if (failures++ < 3) msg("error " + e + " " + ((e && e.stack) || "")); }
         if (failures < 20) $.Schedule(POLL, loop); else msg("stopped after repeated errors");
     }
-    msg("0.5 loaded"); $.Schedule(1, loop);
+    msg("0.6 loaded"); $.Schedule(1, loop);
 })();
