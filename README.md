@@ -8,9 +8,9 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 |---|---|
 | ![After the third death](images/after-death-3.png) | ![After the sixth death](images/after-death-6.png) |
 
-**Status:** checked in real matches. In one of them, over four deaths, the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
+**Status:** version 0.5 was checked in real matches; the changes in 0.6 have so far been tested only on data taken from match screenshots. In one 0.5 match, over four deaths, the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
 
-**Стан:** перевірено в справжніх матчах. В одному з них за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
+**Стан:** версію 0.5 перевірено в справжніх матчах, а зміни в 0.6 поки що лише на даних зі знімків матчів. В одному матчі з 0.5 за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
 
 ## English
 
@@ -20,7 +20,7 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Damage from Guardians and troopers, listed separately.
 
 **Install**
-1. Download `who_kills_me_0.5.vpk` from [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
+1. Download `who_kills_me_0.6.vpk` from [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
 2. In Deadlock Mod Manager choose **Add mods → Add Local Mod**, pick the file and enable it.
 3. Start the game with **Launch modded**.
 
@@ -31,7 +31,11 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - The interface is in Ukrainian or English.
 - It replaces `hud_damage_report`, so it conflicts with mods that change the same file. A game update may break it.
 
-**New in 0.5:** hidden sources are shared more accurately, and the full list replaces the estimate even when it is opened after respawning.
+**New in 0.6**
+- The death count comes from the game's own counter. Deaths that had no report are listed on a separate line, and their damage is not counted.
+- Damage you deal to yourself is shown as "You to yourself" and no longer looks like an enemy.
+- Some ability effects that were listed under "Not heroes and other" now go to the hero who caused them, for example Solomon's bishop squares.
+- More items are matched to their owners, and an item with an unknown owner no longer stops hidden damage from being shared.
 
 ## Українською
 
@@ -41,7 +45,7 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Шкоду від Вартових і вояк окремим рядком.
 
 **Встановлення**
-1. Завантажте `who_kills_me_0.5.vpk` з розділу [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
+1. Завантажте `who_kills_me_0.6.vpk` з розділу [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
 2. У Deadlock Mod Manager виберіть **Add mods → Add Local Mod**, вкажіть файл і ввімкніть мод.
 3. Запустіть гру через **Launch modded**.
 
@@ -52,7 +56,11 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Інтерфейс українською або англійською.
 - Мод замінює `hud_damage_report`, тому конфліктує з модами, що змінюють той самий файл. Оновлення гри може його зламати.
 
-**Нове у 0.5:** точніший поділ прихованих джерел, а повний список замінює оцінку, навіть якщо відкрити його після відродження.
+**Нове у 0.6**
+- Кількість смертей мод бере з лічильника самої гри. Смерті без звіту показано окремим рядком, а їхню шкоду не враховано.
+- Шкоду, якої ви завдали собі, показано як «Ви самі собі», і вона більше не схожа на ворога.
+- Деякі ефекти здібностей, що потрапляли до «Не герої та інше», тепер зараховуються своєму герою, наприклад квадрати слона Соломона.
+- Мод знаходить власників більшої кількості предметів, а предмет із невідомим власником більше не зупиняє поділ прихованої шкоди.
 
 ---
 
