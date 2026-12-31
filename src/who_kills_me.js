@@ -1,4 +1,4 @@
-// Who Kills Me 0.6
+// Who Kills Me 0.6.2
 // Sums up the damage report over the whole match. Loaded from hud_damage_report.xml.
 (() => {
     "use strict";
@@ -1459,6 +1459,6 @@
         else log("stopped after repeated errors");
     }
 
-    log("0.6 loaded");
+    log("0.6.2 loaded");
     $.Schedule(1, loop);
 })();
