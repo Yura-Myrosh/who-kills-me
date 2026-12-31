@@ -8,9 +8,9 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 |---|---|
 | ![After the third death](images/after-death-3.png) | ![After the sixth death](images/after-death-6.png) |
 
-**Status:** version 0.5 was checked in real matches; the changes in 0.6 have so far been tested only on data taken from match screenshots. In one 0.5 match, over four deaths, the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
+**Status:** version 0.5 was checked in real matches; the changes since then have so far been tested only on data taken from match screenshots. In one 0.5 match, over four deaths, the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
 
-**Стан:** версію 0.5 перевірено в справжніх матчах, а зміни в 0.6 поки що лише на даних зі знімків матчів. В одному матчі з 0.5 за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
+**Стан:** версію 0.5 перевірено в справжніх матчах, а пізніші зміни поки що лише на даних зі знімків матчів. В одному матчі з 0.5 за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
 
 ## English
 
@@ -20,7 +20,7 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Damage from Guardians and troopers, listed separately.
 
 **Install**
-1. Download `who_kills_me_0.6.vpk` from [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
+1. Download `who_kills_me_0.6.2.vpk` from [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
 2. In Deadlock Mod Manager choose **Add mods → Add Local Mod**, pick the file and enable it.
 3. Start the game with **Launch modded**.
 
@@ -30,6 +30,11 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - If the owner of an item cannot be determined, the item is listed separately.
 - The interface is in Ukrainian or English.
 - It replaces `hud_damage_report`, so it conflicts with mods that change the same file. A game update may break it.
+
+**New in 0.6.2**
+- The source has been rewritten to be easier to read.
+- The "Not heroes and other" line now always updates when the full list is opened.
+- Hero effects with a translated name are no longer also counted as trooper damage when hidden damage is estimated.
 
 **New in 0.6**
 - The death count comes from the game's own counter. Deaths that had no report are listed on a separate line, and their damage is not counted.
@@ -45,7 +50,7 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Шкоду від Вартових і вояк окремим рядком.
 
 **Встановлення**
-1. Завантажте `who_kills_me_0.6.vpk` з розділу [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
+1. Завантажте `who_kills_me_0.6.2.vpk` з розділу [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
 2. У Deadlock Mod Manager виберіть **Add mods → Add Local Mod**, вкажіть файл і ввімкніть мод.
 3. Запустіть гру через **Launch modded**.
 
@@ -55,6 +60,11 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Якщо власника предмета визначити не вдалося, предмет показано окремо.
 - Інтерфейс українською або англійською.
 - Мод замінює `hud_damage_report`, тому конфліктує з модами, що змінюють той самий файл. Оновлення гри може його зламати.
+
+**Нове у 0.6.2**
+- Код переписано, щоб його було легше читати.
+- Рядок «Не герої та інше» тепер завжди оновлюється, коли відкрити повний список.
+- Ефекти героїв із перекладеною назвою більше не рахуються ще й як шкода від вояк під час оцінки прихованої шкоди.
 
 **Нове у 0.6**
 - Кількість смертей мод бере з лічильника самої гри. Смерті без звіту показано окремим рядком, а їхню шкоду не враховано.
