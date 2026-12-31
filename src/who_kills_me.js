@@ -1030,7 +1030,7 @@
             expected[hero] = left[hero] * ratio;
         }
 
-        const npcRows = data.rows.filter(r => !r.coded);
+        const npcRows = data.rows.filter(r => !r.coded && !r.hero);
         const npcRatios = npcRows.filter(r => r.raw > 0).map(r => r.damage / r.raw);
         const npcRatio = npcRatios.length ? Math.min(...npcRatios) : 1;
         const npcColumns = sumBy(Object.keys(left).filter(key => !HEROES[key]), key => left[key]);
@@ -1397,8 +1397,10 @@
         const summary = summarize();
         const sources = [...summary.sources.values()].sort((a, b) => b.damage - a.damage);
 
-        const { deaths, total, self, unread, skipped } = summary;
-        const state = JSON.stringify([uk, deaths, total, self, unread, skipped, sources]);
+        const { deaths, total, self, unread, skipped, npcs, items, unknown } = summary;
+        const state = JSON.stringify([
+            uk, deaths, total, self, unread, skipped, sources, [...npcs], [...items], [...unknown],
+        ]);
         if (state === lastDrawn) return;
         lastDrawn = state;
 
