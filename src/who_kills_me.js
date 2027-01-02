@@ -1,12 +1,21 @@
-// Who Kills Me 0.6.2
+// Who Kills Me 0.7.0
 // Sums up the damage report over the whole match. Loaded from hud_damage_report.xml.
 (() => {
     "use strict";
 
     const ROOT_ID = "WhoKillsMe";
     const MAX_ROWS = 6;
-    const POLL_INTERVAL = 0.5;
+    const LOOP_INTERVAL = 0.1;
+    const LOOPS_PER_TICK = 5;
     const MIN_DEATH_TIME = 4;
+
+    // Where the summary can be shown. The button in its corner switches to the next place.
+    const PLACES = {
+        map: { horizontalAlign: "right", marginTop: "570px", marginRight: "415px" },
+        left: { horizontalAlign: "left", marginTop: "345px", marginLeft: "20px" },
+        under: null,
+    };
+    const DEFAULT_PLACE = "map";
 
     const TEXT = {
         en: {
@@ -725,6 +734,8 @@
     let inHideout = false;
     let deathStart = 0;
 
+    let place = DEFAULT_PLACE;
+    let loopCount = 0;
     let ui = null;
     let lastDrawn = "";
     let myEntry = null;
@@ -1227,6 +1238,20 @@
 
     const FONT = { color: "#ffefd7", fontSize: "15px", verticalAlign: "center" };
     const SMALL_FONT = { ...FONT, fontSize: "12px", color: "#ffefd799" };
+    const BLOCK = {
+        width: "100%",
+        flowChildren: "down",
+        padding: "6px 8px 8px 8px",
+        backgroundColor: "#00000066",
+        borderTop: "1px solid #ffefd733",
+    };
+    const SEPARATE_BLOCK = {
+        ...BLOCK,
+        width: "310px",
+        verticalAlign: "top",
+        backgroundColor: "#10130df5",
+        borderRadius: "5px",
+    };
 
     function createPanel(type, parent, style, id = "") {
         const panel = $.CreatePanel(type, parent, id);
@@ -1262,18 +1287,49 @@
         return { row, icon, line, fill, note, hero: "" };
     }
 
-    function createUI(contents) {
-        const old = contents.FindChild(ROOT_ID);
-        if (isAlive(old)) old.DeleteAsync(0);
+    function addMoveButton(parent) {
+        const button = createPanel("Panel", parent, { width: "24px", height: "24px", verticalAlign: "center" });
+        const icon = createPanel("Image", button, {
+            width: "16px",
+            height: "16px",
+            horizontalAlign: "center",
+            verticalAlign: "center",
+            opacity: "0.7",
+        });
+        icon.SetImage("s2r://panorama/images/icons/icon_refresh.vsvg");
+        button.hittest = true;
+        button.SetPanelEvent("onactivate", moveToNextPlace);
+    }
 
-        const root = createPanel("Panel", contents, {
-            width: "100%",
-            flowChildren: "down",
-            padding: "6px 8px 8px 8px",
-            backgroundColor: "#00000066",
-            borderTop: "1px solid #ffefd733",
-        }, ROOT_ID);
-        const title = createPanel("Label", root, { ...FONT, fontSize: "16px", fontWeight: "bold" });
+    function moveToNextPlace() {
+        const names = Object.keys(PLACES);
+        place = names[(names.indexOf(place) + 1) % names.length];
+        log("place: " + place);
+        draw($.GetContextPanel());
+    }
+
+    function removeUI(parent) {
+        const old = parent && parent.FindChild(ROOT_ID);
+        if (isAlive(old)) old.DeleteAsync(0);
+    }
+
+    function createUI(report, contents) {
+        const hud = report.GetParent();
+        removeUI(contents);
+        removeUI(hud);
+
+        const position = PLACES[place];
+        const root = position
+            ? createPanel("Panel", hud, { ...SEPARATE_BLOCK, ...position }, ROOT_ID)
+            : createPanel("Panel", contents, BLOCK, ROOT_ID);
+        const head = createPanel("Panel", root, { width: "100%", flowChildren: "right" });
+        const title = createPanel("Label", head, {
+            ...FONT,
+            fontSize: "16px",
+            fontWeight: "bold",
+            width: "fill-parent-flow(1.0)",
+        });
+        addMoveButton(head);
         const rows = [];
         for (let i = 0; i < MAX_ROWS; i++) rows.push(createRow(root));
         const other = createPanel("Label", root, {
@@ -1291,7 +1347,7 @@
             width: "100%",
             whiteSpace: "normal",
         });
-        return { contents, root, title, rows, other, split, hint, warning };
+        return { contents, place, root, title, rows, other, split, hint, warning };
     }
 
     function setText(label, text) {
@@ -1382,15 +1438,30 @@
             $.Localize("#Citadel_HUD_DamageReport_CurrentLife") === "Поточне життя";
     }
 
+    // Outside the report the summary has to follow the game's own rules for showing it.
+    // disable_damage_report_active is set by QOL Lock.
+    function isReportShown(report) {
+        if (hasClass(report, "Hidden") || hasClass(report, "gShopOpen")) return false;
+        if (isInside(report, "disable_damage_report_active")) return false;
+        if (hasClass(report, "gScoreboardOpen")) return !isInside(report, "InHideout");
+        return hasClass(report, "ShowAlways") || isInside(report, "dead") || isInside(report, "spec_mode");
+    }
+
+    function updateVisibility(report) {
+        if (!ui || !isAlive(ui.root)) return;
+        const visible = !hasClass(report, "Tab") && !hasClass(report, "Outgoing") &&
+            (!PLACES[ui.place] || isReportShown(report));
+        if (ui.root.visible !== visible) ui.root.visible = visible;
+    }
+
     function draw(report) {
         const contents = report.FindChildTraverse("ReportContents");
         if (!isAlive(contents)) return;
-        if (!ui || !isAlive(ui.root) || ui.contents !== contents) {
-            ui = createUI(contents);
+        if (!ui || !isAlive(ui.root) || ui.contents !== contents || ui.place !== place) {
+            ui = createUI(report, contents);
             lastDrawn = "";
         }
-        const visible = !hasClass(report, "Tab") && !hasClass(report, "Outgoing");
-        if (ui.root.visible !== visible) ui.root.visible = visible;
+        updateVisibility(report);
 
         const uk = isUkrainian(report);
         const text = uk ? TEXT.uk : TEXT.en;
@@ -1450,15 +1521,19 @@
 
     function loop() {
         try {
-            tick();
-            failures = 0;
+            if (loopCount++ % LOOPS_PER_TICK === 0) {
+                tick();
+                failures = 0;
+            } else {
+                updateVisibility($.GetContextPanel());
+            }
         } catch (e) {
             if (failures++ < 3) log("error " + e + " " + ((e && e.stack) || ""));
         }
-        if (failures < 20) $.Schedule(POLL_INTERVAL, loop);
+        if (failures < 20) $.Schedule(LOOP_INTERVAL, loop);
         else log("stopped after repeated errors");
     }
 
-    log("0.6.2 loaded");
+    log("0.7.0 loaded");
     $.Schedule(1, loop);
 })();
