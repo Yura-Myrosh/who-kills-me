@@ -4,9 +4,9 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 
 Мод інтерфейсу для Deadlock. Додає до звіту про шкоду підсумок за весь матч: хто завдає вам найбільше шкоди в усіх ваших смертях і чим саме.
 
-| After the 3rd death / Після 3-ї смерті | After the 6th death / Після 6-ї смерті |
-|---|---|
-| ![After the third death](images/after-death-3.png) | ![After the sixth death](images/after-death-6.png) |
+| Next to the map / Біля мапи | Left side / Ліворуч | Under the report / Під звітом |
+|---|---|---|
+| ![Next to the map](images/place-next-to-map.png) | ![Left side of the screen](images/place-left.png) | ![Under the report](images/place-under-report.png) |
 
 **Status:** a test build of 0.7.0 was checked in a real match with five deaths. For the deaths that could be compared, the numbers matched the game's own report. One of the five deaths had no report, and the mod says so. The split of sources hidden from the short report is an estimate: in one death in version 0.5, about 40 of 243 hidden damage went to the wrong enemy.
 
