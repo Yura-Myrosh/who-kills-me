@@ -8,9 +8,9 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 |---|---|
 | ![After the third death](images/after-death-3.png) | ![After the sixth death](images/after-death-6.png) |
 
-**Status:** version 0.5 was checked in real matches; the changes since then have so far been tested only on data taken from match screenshots. In one 0.5 match, over four deaths, the summary added up to the report's own totals. The split of sources hidden from the short report is an estimate: in one death about 40 of 243 hidden damage went to the wrong enemy.
+**Status:** a test build of 0.7.0 was checked in a real match with five deaths. For the deaths that could be compared, the numbers matched the game's own report. One of the five deaths had no report, and the mod says so. The split of sources hidden from the short report is an estimate: in one death in version 0.5, about 40 of 243 hidden damage went to the wrong enemy.
 
-**Стан:** версію 0.5 перевірено в справжніх матчах, а пізніші зміни поки що лише на даних зі знімків матчів. В одному матчі з 0.5 за чотири смерті підсумок збігся із загальною шкодою у звіті. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
+**Стан:** пробну збірку 0.7.0 перевірено в справжньому матчі з п'ятьма смертями. Для смертей, які вдалося порівняти, числа збіглися зі звітом самої гри. Одна з п'яти смертей лишилася без звіту, і мод про це пише. Поділ джерел, прихованих у стислому звіті, є оцінкою: в одній смерті у версії 0.5 близько 40 із 243 прихованої шкоди потрапило не тому ворогу.
 
 ## English
 
@@ -20,7 +20,7 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Damage from Guardians and troopers, listed separately.
 
 **Install**
-1. Download `who_kills_me_0.6.2.vpk` from [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
+1. Download `who_kills_me_0.7.0.vpk` from [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
 2. In Deadlock Mod Manager choose **Add mods → Add Local Mod**, pick the file and enable it.
 3. Start the game with **Launch modded**.
 
@@ -30,6 +30,11 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - If the owner of an item cannot be determined, the item is listed separately.
 - The interface is in Ukrainian or English.
 - It replaces `hud_damage_report`, so it conflicts with mods that change the same file. A game update may break it.
+
+**New in 0.7.0**
+- The summary no longer covers the minimap. It now appears next to the map.
+- The arrow button in the corner of the summary moves it to another place: next to the map, on the left side of the screen, or under the report as before. To press it, hold Tab while you are dead.
+- The choice is not saved: after the game is restarted, the summary is next to the map again.
 
 **New in 0.6.2**
 - The source has been rewritten to be easier to read.
@@ -50,7 +55,7 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Шкоду від Вартових і вояк окремим рядком.
 
 **Встановлення**
-1. Завантажте `who_kills_me_0.6.2.vpk` з розділу [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
+1. Завантажте `who_kills_me_0.7.0.vpk` з розділу [Releases](https://github.com/Yura-Myrosh/who-kills-me/releases).
 2. У Deadlock Mod Manager виберіть **Add mods → Add Local Mod**, вкажіть файл і ввімкніть мод.
 3. Запустіть гру через **Launch modded**.
 
@@ -60,6 +65,11 @@ A Deadlock HUD mod. It adds a whole-match summary to the game's own damage repor
 - Якщо власника предмета визначити не вдалося, предмет показано окремо.
 - Інтерфейс українською або англійською.
 - Мод замінює `hud_damage_report`, тому конфліктує з модами, що змінюють той самий файл. Оновлення гри може його зламати.
+
+**Нове у 0.7.0**
+- Підсумок більше не закриває мапу. Тепер він з'являється поруч із нею.
+- Кнопка зі стрілками в кутку підсумку переносить його на інше місце: біля мапи, ліворуч на екрані або під звітом, як раніше. Щоб натиснути її, затисніть Tab, поки ви мертві.
+- Вибір не зберігається: після перезапуску гри підсумок знову буде біля мапи.
 
 **Нове у 0.6.2**
 - Код переписано, щоб його було легше читати.
